@@ -11,7 +11,7 @@
     "backend",
     "."
   ],
-  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.defaultInterpreterPath": "C:\\Users\\madal\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
   "python.analysis.typeCheckingMode": "off",
   "python.analysis.diagnosticSeverityOverrides": {
     "reportMissingImports": "none",

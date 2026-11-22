@@ -16,19 +16,11 @@ django.setup()
 
 from django.test import TestCase  # noqa: E402
 from django.core.management import call_command  # noqa: E402
-
-try:
-    from apps.accounts.models import User  # noqa: E402
-    from apps.organizations.models import Organization  # noqa: E402
-    from apps.workflows.models import Workflow, WorkflowRun  # noqa: E402
-    from apps.approvals.models import Approval  # noqa: E402
-    from apps.workflows.runner import execute_workflow_run, resume_workflow_run  # noqa: E402
-except (ImportError, ModuleNotFoundError):
-    from backend.apps.accounts.models import User  # type: ignore # noqa: E402
-    from backend.apps.organizations.models import Organization  # type: ignore # noqa: E402
-    from backend.apps.workflows.models import Workflow, WorkflowRun  # type: ignore # noqa: E402
-    from backend.apps.approvals.models import Approval  # type: ignore # noqa: E402
-    from backend.apps.workflows.runner import execute_workflow_run, resume_workflow_run  # type: ignore # noqa: E402
+from apps.accounts.models import User  # noqa: E402
+from apps.organizations.models import Organization  # noqa: E402
+from apps.workflows.models import Workflow, WorkflowRun  # noqa: E402
+from apps.approvals.models import Approval  # noqa: E402
+from apps.workflows.runner import execute_workflow_run, resume_workflow_run  # noqa: E402
 
 
 class EndToEndAIWorkflowTestCase(TestCase):

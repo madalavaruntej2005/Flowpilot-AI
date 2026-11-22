@@ -3,7 +3,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-# Ensure workspace root and backend directory are in sys.path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 BACKEND_DIR = ROOT_DIR / 'backend'
 for p in (str(ROOT_DIR), str(BACKEND_DIR)):
@@ -16,15 +15,9 @@ django.setup()
 
 from rest_framework.test import APITestCase  # noqa: E402
 from django.core.management import call_command  # noqa: E402
-
-try:
-    from apps.accounts.models import User  # noqa: E402
-    from apps.organizations.models import Organization  # noqa: E402
-    from apps.integrations.models import Integration  # noqa: E402
-except (ImportError, ModuleNotFoundError):
-    from backend.apps.accounts.models import User  # type: ignore # noqa: E402
-    from backend.apps.organizations.models import Organization  # type: ignore # noqa: E402
-    from backend.apps.integrations.models import Integration  # type: ignore # noqa: E402
+from apps.accounts.models import User  # noqa: E402
+from apps.organizations.models import Organization  # noqa: E402
+from apps.integrations.models import Integration  # noqa: E402
 
 
 class ApiEndpointsTestCase(APITestCase):

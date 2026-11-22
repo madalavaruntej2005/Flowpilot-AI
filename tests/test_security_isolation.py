@@ -15,15 +15,9 @@ import django  # noqa: E402
 django.setup()
 
 from rest_framework.test import APITestCase  # noqa: E402
-
-try:
-    from apps.accounts.models import User, Role  # noqa: E402
-    from apps.organizations.models import Organization, OrganizationMembership  # noqa: E402
-    from apps.workflows.models import Workflow  # noqa: E402
-except (ImportError, ModuleNotFoundError):
-    from backend.apps.accounts.models import User, Role  # type: ignore # noqa: E402
-    from backend.apps.organizations.models import Organization, OrganizationMembership  # type: ignore # noqa: E402
-    from backend.apps.workflows.models import Workflow  # type: ignore # noqa: E402
+from apps.accounts.models import User, Role  # noqa: E402
+from apps.organizations.models import Organization, OrganizationMembership  # noqa: E402
+from apps.workflows.models import Workflow  # noqa: E402
 
 
 class SecurityIsolationTestCase(APITestCase):
