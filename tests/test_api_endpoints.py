@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -6,6 +7,10 @@ BACKEND_DIR = ROOT_DIR / 'backend'
 for p in (str(ROOT_DIR), str(BACKEND_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
+import django
+django.setup()
 
 from rest_framework.test import APITestCase
 from django.core.management import call_command
@@ -35,6 +40,7 @@ class ApiEndpointsTestCase(APITestCase):
         int_resp = self.client.get(f"/api/v1/integrations/?organization_id={self.org.id}")
         self.assertEqual(int_resp.status_code, 200)
         self.assertGreaterEqual(len(int_resp.data["results"]), 4)
+        self.assertTrue(Integration.objects.filter(organization=self.org).exists())
 
         # 4. Test Analytics Overview
         analytics_resp = self.client.get(f"/api/v1/analytics/overview/?organization_id={self.org.id}")
