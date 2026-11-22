@@ -2,6 +2,7 @@ import os
 import sys
 import uuid
 from pathlib import Path
+from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 BACKEND_DIR = ROOT_DIR / 'backend'
@@ -10,25 +11,39 @@ for p in (str(ROOT_DIR), str(BACKEND_DIR)):
         sys.path.insert(0, p)
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
-import django
+import django  # noqa: E402
 django.setup()
 
-from django.test import TestCase
-from django.core.management import call_command
-from apps.accounts.models import User
-from apps.organizations.models import Organization
-from apps.workflows.models import Workflow, WorkflowRun
-from apps.approvals.models import Approval
-from apps.workflows.runner import execute_workflow_run, resume_workflow_run
+from django.test import TestCase  # noqa: E402
+from django.core.management import call_command  # noqa: E402
+
+try:
+    from apps.accounts.models import User  # noqa: E402
+    from apps.organizations.models import Organization  # noqa: E402
+    from apps.workflows.models import Workflow, WorkflowRun  # noqa: E402
+    from apps.approvals.models import Approval  # noqa: E402
+    from apps.workflows.runner import execute_workflow_run, resume_workflow_run  # noqa: E402
+except (ImportError, ModuleNotFoundError):
+    from backend.apps.accounts.models import User  # type: ignore # noqa: E402
+    from backend.apps.organizations.models import Organization  # type: ignore # noqa: E402
+    from backend.apps.workflows.models import Workflow, WorkflowRun  # type: ignore # noqa: E402
+    from backend.apps.approvals.models import Approval  # type: ignore # noqa: E402
+    from backend.apps.workflows.runner import execute_workflow_run, resume_workflow_run  # type: ignore # noqa: E402
+
 
 class EndToEndAIWorkflowTestCase(TestCase):
-    def setUp(self):
+    org: Any
+    admin_user: Any
+    wf: Any
+
+    def setUp(self) -> None:
+        super().setUp()
         call_command('seed_demo_data', verbosity=0)
         self.org = Organization.objects.get(slug='acme-global')
         self.admin_user = User.objects.get(email='admin@flowpilot.ai')
         self.wf = Workflow.objects.get(name='Customer Complaint Resolution & Escalation')
 
-    def test_end_to_end_complaint_automation_workflow(self):
+    def test_end_to_end_complaint_automation_workflow(self) -> None:
         """
         End-to-End Business Automation Scenario Test:
         A manager enters:

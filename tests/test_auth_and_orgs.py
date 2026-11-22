@@ -2,6 +2,7 @@ import os
 import sys
 import uuid
 from pathlib import Path
+from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 BACKEND_DIR = ROOT_DIR / 'backend'
@@ -10,15 +11,23 @@ for p in (str(ROOT_DIR), str(BACKEND_DIR)):
         sys.path.insert(0, p)
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
-import django
+import django  # noqa: E402
 django.setup()
 
-from rest_framework.test import APITestCase
-from apps.accounts.models import User, Role
-from apps.organizations.models import Organization, OrganizationMembership
+from rest_framework.test import APITestCase  # noqa: E402
+
+try:
+    from apps.accounts.models import User, Role  # noqa: E402
+    from apps.organizations.models import Organization, OrganizationMembership  # noqa: E402
+except (ImportError, ModuleNotFoundError):
+    from backend.apps.accounts.models import User, Role  # type: ignore # noqa: E402
+    from backend.apps.organizations.models import Organization, OrganizationMembership  # type: ignore # noqa: E402
+
 
 class AuthAndOrganizationsTestCase(APITestCase):
-    def test_user_registration_and_login(self):
+    client: Any
+
+    def test_user_registration_and_login(self) -> None:
         suffix = uuid.uuid4().hex[:6]
         test_email = f"sarah.{suffix}@skyline.org"
         test_org_name = f"Skyline Logistics {suffix}"
@@ -30,7 +39,7 @@ class AuthAndOrganizationsTestCase(APITestCase):
             "full_name": "Sarah Connor",
             "organization_name": test_org_name
         }
-        response = self.client.post("/api/v1/auth/register/", reg_payload, format="json")
+        response: Any = self.client.post("/api/v1/auth/register/", reg_payload, format="json")
         self.assertEqual(response.status_code, 201, f"Register failed: {response.data}")
         self.assertIn("tokens", response.data)
         self.assertIn("access", response.data["tokens"])
@@ -48,12 +57,12 @@ class AuthAndOrganizationsTestCase(APITestCase):
             "email": test_email,
             "password": "SecurePassword123!"
         }
-        login_resp = self.client.post("/api/v1/auth/login/", login_payload, format="json")
+        login_resp: Any = self.client.post("/api/v1/auth/login/", login_payload, format="json")
         self.assertEqual(login_resp.status_code, 200, f"Login failed: {login_resp.data}")
         self.assertIn("tokens", login_resp.data)
 
         # Test /auth/me/ with Bearer token
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access_token}")
-        me_resp = self.client.get("/api/v1/auth/me/")
+        me_resp: Any = self.client.get("/api/v1/auth/me/")
         self.assertEqual(me_resp.status_code, 200)
         self.assertEqual(me_resp.data["user"]["email"], test_email)

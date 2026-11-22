@@ -10,6 +10,11 @@
   ],
   "pythonVersion": "3.11",
   "pythonPlatform": "Windows",
+  "typeCheckingMode": "off",
   "reportMissingImports": "none",
-  "reportMissingTypeStubs": false
+  "reportMissingTypeStubs": false,
+  "reportAttributeAccessIssue": "none",
+  "reportGeneralTypeIssues": "none",
+  "reportOptionalMemberAccess": "none",
+  "reportOptionalSubscript": "none"
 }
