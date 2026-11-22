@@ -9,7 +9,8 @@ export const IntegrationsPage: React.FC = () => {
 
   const loadIntegrations = () => {
     api.getIntegrations().then(data => {
-      if (Array.isArray(data)) setIntegrations(data);
+      const list = Array.isArray(data) ? data : ((data as any)?.results || []);
+      setIntegrations(list);
     }).catch(() => {});
   };
 

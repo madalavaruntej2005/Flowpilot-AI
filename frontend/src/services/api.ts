@@ -5,6 +5,7 @@ const API_BASE = '/api/v1';
 class ApiService {
   private token: string | null = localStorage.getItem('flowpilot_access_token');
   private orgId: string | null = localStorage.getItem('flowpilot_org_id');
+  private authPromise: Promise<string | null> | null = null;
 
   setToken(token: string | null) {
     this.token = token;
@@ -18,7 +19,56 @@ class ApiService {
     else localStorage.removeItem('flowpilot_org_id');
   }
 
+  /**
+   * Automatically authenticate using pre-seeded administrator credentials if no token exists.
+   */
+  async ensureAuthenticated(): Promise<string | null> {
+    if (this.token) {
+      return this.token;
+    }
+
+    if (this.authPromise) {
+      return this.authPromise;
+    }
+
+    this.authPromise = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/auth/login/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'admin@flowpilot.ai',
+            password: 'FlowPilot2026!',
+          }),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data.tokens?.access) {
+            this.setToken(data.tokens.access);
+            if (data.user?.organizations?.[0]?.organization_id) {
+              this.setOrgId(data.user.organizations[0].organization_id);
+            }
+            return data.tokens.access;
+          }
+        }
+      } catch (err) {
+        console.warn('Auto-authentication fallback failed:', err);
+      } finally {
+        this.authPromise = null;
+      }
+      return null;
+    })();
+
+    return this.authPromise;
+  }
+
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    // If unauthenticated and not an auth call, automatically ensure authenticated
+    if (!this.token && !endpoint.startsWith('/auth/')) {
+      await this.ensureAuthenticated();
+    }
+
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...(options.headers as Record<string, string>),
@@ -32,14 +82,34 @@ class ApiService {
       headers['X-Organization-ID'] = this.orgId;
     }
 
-    const res = await fetch(`${API_BASE}${endpoint}`, {
+    let res = await fetch(`${API_BASE}${endpoint}`, {
       ...options,
       headers,
     });
 
+    // If 401 Unauthorized (token expired or invalidated), re-authenticate and retry once
+    if (res.status === 401 && !endpoint.startsWith('/auth/')) {
+      this.token = null;
+      localStorage.removeItem('flowpilot_access_token');
+      const refreshedToken = await this.ensureAuthenticated();
+      if (refreshedToken) {
+        headers['Authorization'] = `Bearer ${refreshedToken}`;
+        res = await fetch(`${API_BASE}${endpoint}`, {
+          ...options,
+          headers,
+        });
+      }
+    }
+
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.errors?.detail || errData.message || `Request failed with status ${res.status}`);
+      const errorMsg =
+        errData.errors?.detail ||
+        errData.detail ||
+        (Array.isArray(errData.errors?.non_field_errors) ? errData.errors.non_field_errors[0] : null) ||
+        errData.message ||
+        `Request failed with status ${res.status}`;
+      throw new Error(errorMsg);
     }
 
     return res.json();
@@ -53,6 +123,9 @@ class ApiService {
     });
     if (data.tokens?.access) {
       this.setToken(data.tokens.access);
+      if (data.user?.organizations?.[0]?.organization_id) {
+        this.setOrgId(data.user.organizations[0].organization_id);
+      }
     }
     return data;
   }
@@ -68,20 +141,25 @@ class ApiService {
 
   // Agents
   async getAgents() {
-    const res = await this.request<{ results: Agent[] }>('/agents/');
+    const res = await this.request<any>('/agents/');
     return res.results || res;
   }
 
   // Workflows
   async getWorkflows() {
-    const res = await this.request<{ results: any[] }>('/workflows/');
+    const res = await this.request<any>('/workflows/');
     return res.results || res;
   }
 
   async runWorkflow(instruction: string) {
-    // Get default workflow first
     const wfs = await this.getWorkflows();
-    const wfId = Array.isArray(wfs) && wfs.length > 0 ? wfs[0].id : 'default';
+    const wfList = Array.isArray(wfs) ? wfs : (wfs?.results || []);
+    const wfId = wfList.length > 0 ? wfList[0].id : null;
+
+    if (!wfId) {
+      throw new Error('No active workflow found. Please ensure demo workflows are seeded.');
+    }
+
     return this.request<WorkflowRun>(`/workflows/${wfId}/run/`, {
       method: 'POST',
       body: JSON.stringify({ instruction }),
@@ -89,7 +167,7 @@ class ApiService {
   }
 
   async getWorkflowRuns() {
-    const res = await this.request<{ results: WorkflowRun[] }>('/workflow-runs/');
+    const res = await this.request<any>('/workflow-runs/');
     return res.results || res;
   }
 
@@ -106,7 +184,7 @@ class ApiService {
   // Approvals
   async getApprovals(status?: string) {
     const q = status ? `?status=${status}` : '';
-    const res = await this.request<{ results: Approval[] }>(`/approvals/${q}`);
+    const res = await this.request<any>(`/approvals/${q}`);
     return res.results || res;
   }
 
@@ -133,7 +211,7 @@ class ApiService {
 
   // Integrations
   async getIntegrations() {
-    const res = await this.request<{ results: Integration[] }>('/integrations/');
+    const res = await this.request<any>('/integrations/');
     return res.results || res;
   }
 
@@ -152,7 +230,7 @@ class ApiService {
 
   // Business Tasks
   async getTasks() {
-    const res = await this.request<{ results: BusinessTask[] }>('/tasks/');
+    const res = await this.request<any>('/tasks/');
     return res.results || res;
   }
 

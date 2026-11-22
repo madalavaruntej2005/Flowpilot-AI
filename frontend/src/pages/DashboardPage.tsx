@@ -53,9 +53,8 @@ export const DashboardPage: React.FC = () => {
     }).catch(() => {});
 
     api.getWorkflowRuns().then(data => {
-      if (Array.isArray(data)) {
-        setRuns(data);
-      }
+      const runsList = Array.isArray(data) ? data : ((data as any)?.results || []);
+      setRuns(runsList);
     }).catch(() => {});
   }, []);
 

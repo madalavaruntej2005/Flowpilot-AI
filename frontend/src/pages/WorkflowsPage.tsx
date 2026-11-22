@@ -9,11 +9,10 @@ export const WorkflowsPage: React.FC = () => {
 
   const loadRuns = () => {
     api.getWorkflowRuns().then(data => {
-      if (Array.isArray(data)) {
-        setRuns(data);
-        if (data.length > 0 && !selectedRun) {
-          setSelectedRun(data[0]);
-        }
+      const runsList = Array.isArray(data) ? data : ((data as any)?.results || []);
+      setRuns(runsList);
+      if (runsList.length > 0 && !selectedRun) {
+        setSelectedRun(runsList[0]);
       }
     }).catch(() => {});
   };

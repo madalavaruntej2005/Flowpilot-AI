@@ -8,7 +8,8 @@ export const AgentsPage: React.FC = () => {
 
   useEffect(() => {
     api.getAgents().then(data => {
-      if (Array.isArray(data)) setAgents(data);
+      const list = Array.isArray(data) ? data : ((data as any)?.results || []);
+      setAgents(list);
     }).catch(() => {});
   }, []);
 

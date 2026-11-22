@@ -8,7 +8,8 @@ export const TasksPage: React.FC = () => {
 
   useEffect(() => {
     api.getTasks().then(data => {
-      if (Array.isArray(data)) setTasks(data);
+      const list = Array.isArray(data) ? data : ((data as any)?.results || []);
+      setTasks(list);
     }).catch(() => {});
   }, []);
 

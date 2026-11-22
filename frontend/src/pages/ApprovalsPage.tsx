@@ -13,7 +13,8 @@ export const ApprovalsPage: React.FC = () => {
 
   const loadApprovals = () => {
     api.getApprovals().then(data => {
-      if (Array.isArray(data)) setApprovals(data);
+      const list = Array.isArray(data) ? data : ((data as any)?.results || []);
+      setApprovals(list);
     }).catch(() => {});
   };
 
