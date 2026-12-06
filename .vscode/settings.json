@@ -26,6 +26,16 @@
   "python.testing.pytestArgs": [
     "tests"
   ],
+  "remote.autoForwardPorts": false,
+  "remote.restoreForwardedPorts": false,
+  "remote.portsAttributes": {
+    "5173": {
+      "onAutoForward": "ignore"
+    },
+    "8000": {
+      "onAutoForward": "ignore"
+    }
+  },
   "files.exclude": {
     "**/.git": true,
     "**/.pytest_cache": true,
